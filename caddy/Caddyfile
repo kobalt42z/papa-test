@@ -2,12 +2,17 @@
 # proxies /ws to the login guard, which forwards to Asterisk on 127.0.0.1.
 {
 	admin off
+	# Lets browsers that send no server name (opening https://<IP>) get the right certificate.
+	default_sni {$PHONE_DOMAIN}
 	servers {
 		protocols h1 h2
 	}
 }
 
 {$PHONE_DOMAIN} {
+	# TLS_MODE=auto (Let's Encrypt, needs a domain) or internal (self-signed, works with an IP).
+	import /etc/caddy/tls/{$TLS_MODE:auto}.caddy
+
 	encode zstd gzip
 
 	header {

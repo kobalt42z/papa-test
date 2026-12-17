@@ -13,4 +13,5 @@ RUN npm run build && test -f dist/index.html && grep -qi 'jssip' dist/THIRD-PART
 FROM ${CADDY_IMAGE}
 COPY --from=web /web/dist /srv
 COPY caddy/Caddyfile /etc/caddy/Caddyfile
+COPY caddy/tls/ /etc/caddy/tls/
 RUN mkdir -p /etc/webphone /var/log/caddy

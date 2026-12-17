@@ -25,9 +25,14 @@ You only fill in two files (`.env` and `agents.conf`) and run `docker compose up
 - A domain name you control, for example `phone.mycompany.com`.
 - For each agent: their provider extension (like `1234*101`) and its password.
 
-## 2. DNS
+## 2. DNS (or no DNS)
 
-Create an **A record** for your phone address pointing to the server's public IP:
+**Without a domain name:** set `PHONE_DOMAIN` to the server's IP address and `TLS_MODE=internal` in `.env`. Caddy makes its own certificate. The first time on each computer, Chrome shows "Your connection is not private": click **Advanced**, then **Proceed**. The microphone and calls then work. This is fine for testing or an office network. For agents outside the office, a domain avoids the warning.
+
+- Inside the office, use the server's local IP (for example `192.168.0.20`).
+- From outside, use the public IP. The router must forward the ports listed under "Firewall" to the server.
+
+**With a domain name** (recommended), create an **A record** for your phone address pointing to the server's public IP:
 
 ```
 phone.mycompany.com.   A   203.0.113.25
