@@ -1,0 +1,2 @@
+# Self-signed certificate made by Caddy. Works with an IP address; Chrome warns once.
+tls internal
