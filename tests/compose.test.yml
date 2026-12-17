@@ -1,0 +1,18 @@
+# Test-only override: build from locally available base image tags (this test machine
+# cannot pull by digest from Docker Hub because of rate limits). Production uses the
+# digests pinned in the Dockerfiles.
+# devbase/node:22 = node:22-alpine plus the test machine proxy CA (see tests/README.md).
+services:
+  asterisk:
+    build:
+      args:
+        BASE: ubuntu:24.04
+  guard:
+    build:
+      args:
+        NODE_IMAGE: devbase/node:22
+  caddy:
+    build:
+      args:
+        NODE_IMAGE: devbase/node:22
+        CADDY_IMAGE: caddy:2.11.9-alpine

@@ -1,0 +1,94 @@
+# Web phone bridge: browsers (WebRTC/WSS) <-> Asterisk <-> VoIP provider (SIP/UDP).
+# Fill in .env and agents.conf, then: docker compose up -d
+#
+# All services use the host network: Asterisk needs it for RTP and NAT to work without
+# Docker port mapping, and Caddy and the login guard reach Asterisk on 127.0.0.1.
+# Only Caddy (80, 443), Asterisk RTP (RTP_START-RTP_END) and Asterisk SIP (SIP_PORT, which
+# only accepts the provider) listen on public addresses. See README "Firewall".
+name: webphone
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  asterisk:
+    build:
+      context: ./asterisk
+    image: webphone-asterisk:22.12.0
+    network_mode: host
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env}
+    volumes:
+      - ${AGENTS_FILE:-./agents.conf}:/config/agents.conf:ro
+      - ./asterisk/moh:/var/lib/asterisk/moh:ro
+      - asterisk_logs:/var/log/asterisk
+      - asterisk_db:/var/lib/asterisk/db
+    logging: *logging
+
+  guard:
+    build:
+      context: ./guard
+    image: webphone-guard:1.0.0
+    network_mode: host
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env}
+    volumes:
+      - guard_logs:/var/log/webphone
+    logging: *logging
+
+  caddy:
+    build:
+      context: .
+      dockerfile: caddy/Dockerfile
+    image: webphone-caddy:2.11.9
+    network_mode: host
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env}
+    depends_on:
+      - guard
+      - asterisk
+    volumes:
+      - ${PHONE_CONFIG_FILE:-./phone-config.json}:/etc/webphone/config.json:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+    logging: *logging
+
+  # Optional TURN relay for agents behind strict firewalls. Off by default.
+  # Start with: docker compose --profile turn up -d   (see README "TURN")
+  coturn:
+    profiles: ["turn"]
+    image: coturn/coturn:4.7.0@sha256:a00afb5b4890de4df22bbe70379c6b316685dffee297d53cac1271dcb91fab93
+    network_mode: host
+    restart: unless-stopped
+    command:
+      - -n
+      - --log-file=stdout
+      - --no-cli
+      - --no-tls
+      - --no-dtls
+      - --fingerprint
+      - --lt-cred-mech
+      - --listening-port=${TURN_PORT:-3478}
+      - --realm=${PHONE_DOMAIN}
+      - --user=${TURN_USER:?set TURN_USER in .env}:${TURN_PASSWORD:?set TURN_PASSWORD in .env}
+      - --external-ip=${PUBLIC_IP}
+      - --min-port=${TURN_MIN_PORT:-49160}
+      - --max-port=${TURN_MAX_PORT:-49200}
+      - --no-multicast-peers
+      # The relay may only reach this server (Asterisk), never other hosts.
+      - --denied-peer-ip=0.0.0.0-255.255.255.255
+      - --allowed-peer-ip=${PUBLIC_IP}
+      - --allowed-peer-ip=${TURN_EXTRA_PEER_IP:-${PUBLIC_IP}}
+    logging: *logging
+
+volumes:
+  asterisk_logs:
+  asterisk_db:
+  guard_logs:
+  caddy_data:
+  caddy_config:
+  caddy_logs:

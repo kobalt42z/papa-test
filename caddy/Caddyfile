@@ -1,0 +1,55 @@
+# Serves the web phone over HTTPS (certificate from Let's Encrypt, automatic) and
+# proxies /ws to the login guard, which forwards to Asterisk on 127.0.0.1.
+{
+	admin off
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$PHONE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' wss:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		-Server
+	}
+
+	# SIP over WebSocket. Caddy adds X-Forwarded-For with the real client address.
+	handle /ws {
+		reverse_proxy 127.0.0.1:{$GUARD_PORT:8089} {
+			stream_close_delay 5m
+		}
+	}
+
+	# Runtime settings for the phone (phone-config.json on the server).
+	handle /config.json {
+		header Cache-Control "no-cache"
+		root * /etc/webphone
+		file_server
+	}
+
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@pages not path /assets/*
+		header @pages Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10MiB
+			roll_keep 10
+		}
+		format json
+	}
+}
+
+# Plain HTTP only redirects to HTTPS (Caddy does this automatically for {$PHONE_DOMAIN}).
