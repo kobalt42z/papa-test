@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Runtime config for local development (vite serves public/). The server mounts its own copy.
+public/config.json
+test-results/

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>peer</title></head>
+<body>
+<p>Far end of test calls (driven by tests/smoke.mjs).</p>
+<script>
+// Plays the customer's side of a call: a plain RTCPeerConnection with Chrome's fake microphone.
+window.peer = {
+  pc: null,
+  stream: null,
+  async init() {
+    this.close();
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    this.pc = new RTCPeerConnection({ iceServers: [] });
+    this.stream.getTracks().forEach((t) => this.pc.addTrack(t, this.stream));
+    // Play what arrives, so Chrome decodes it and audio energy can be measured.
+    this.pc.ontrack = (e) => {
+      const a = (this.audio ||= new Audio());
+      a.srcObject = e.streams[0] || new MediaStream([e.track]);
+      a.play().catch(() => {});
+    };
+  },
+  async gathered() {
+    const pc = this.pc;
+    if (pc.iceGatheringState === 'complete') return;
+    await new Promise((r) => {
+      pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r());
+      setTimeout(r, 2000);
+    });
+  },
+  async offer(fresh = true) {
+    if (fresh || !this.pc) await this.init();
+    await this.pc.setLocalDescription(await this.pc.createOffer());
+    await this.gathered();
+    return this.pc.localDescription.sdp;
+  },
+  async answer(sdp, fresh = true) {
+    if (fresh || !this.pc) await this.init();
+    await this.pc.setRemoteDescription({ type: 'offer', sdp });
+    await this.pc.setLocalDescription(await this.pc.createAnswer());
+    await this.gathered();
+    return this.pc.localDescription.sdp;
+  },
+  async accept(sdp) {
+    await this.pc.setRemoteDescription({ type: 'answer', sdp });
+  },
+  async stats() {
+    let i = {}, o = {};
+    if (!this.pc) return { recv: 0, energy: 0, sent: 0 };
+    (await this.pc.getStats()).forEach((r) => {
+      if (r.type === 'inbound-rtp' && r.kind === 'audio') i = r;
+      if (r.type === 'outbound-rtp' && r.kind === 'audio') o = r;
+    });
+    return { recv: i.packetsReceived || 0, energy: i.totalAudioEnergy || 0, sent: o.packetsSent || 0, ice: this.pc.iceConnectionState };
+  },
+  close() {
+    if (this.pc) this.pc.close();
+    if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
+    this.pc = this.stream = null;
+  },
+};
+</script>
+</body></html>

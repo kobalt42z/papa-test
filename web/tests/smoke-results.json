@@ -1,0 +1,140 @@
+[
+  {
+    "name": "?number= fills the number and does not dial",
+    "ok": true,
+    "ms": 1094,
+    "note": ""
+  },
+  {
+    "name": "wrong password shows the login error",
+    "ok": true,
+    "ms": 150,
+    "note": "Login failed. Check the username and password."
+  },
+  {
+    "name": "login registers, clears the password and stores nothing secret",
+    "ok": true,
+    "ms": 98,
+    "note": "who: alice"
+  },
+  {
+    "name": "outgoing call: ringback, answer, timer, audio both ways",
+    "ok": true,
+    "ms": 3355,
+    "note": "phone sent 126 recv 126, far end sent 126 recv 126"
+  },
+  {
+    "name": "keypad tones go through RTCDTMFSender.insertDTMF",
+    "ok": true,
+    "ms": 159,
+    "note": "tones: 1 | 2 | 2# | 2#5"
+  },
+  {
+    "name": "mute and unmute",
+    "ok": true,
+    "ms": 88,
+    "note": ""
+  },
+  {
+    "name": "hold and resume",
+    "ok": true,
+    "ms": 2630,
+    "note": "phone sent 277 recv 269, far end sent 269 recv 277"
+  },
+  {
+    "name": "second incoming call during a call gets 486 and is saved as missed",
+    "ok": true,
+    "ms": 22,
+    "note": "486 Busy Here"
+  },
+  {
+    "name": "warns before closing the tab during a call",
+    "ok": true,
+    "ms": 3,
+    "note": ""
+  },
+  {
+    "name": "failed transfer keeps the call",
+    "ok": true,
+    "ms": 2616,
+    "note": "phone sent 409 recv 401, far end sent 401 recv 409"
+  },
+  {
+    "name": "successful blind transfer",
+    "ok": true,
+    "ms": 350,
+    "note": "Refer-To: <sip:102@pbx.test>"
+  },
+  {
+    "name": "outgoing call to a blocked number (403)",
+    "ok": true,
+    "ms": 855,
+    "note": "This number is not allowed."
+  },
+  {
+    "name": "outgoing call to a busy line (486)",
+    "ok": true,
+    "ms": 842,
+    "note": "The line is busy"
+  },
+  {
+    "name": "incoming call declined (486 from the phone)",
+    "ok": true,
+    "ms": 228,
+    "note": "msg: Call rejected"
+  },
+  {
+    "name": "incoming call missed (caller hangs up)",
+    "ok": true,
+    "ms": 171,
+    "note": ""
+  },
+  {
+    "name": "re-INVITE before ACK on an answered call is accepted and the call confirms",
+    "ok": true,
+    "ms": 2797,
+    "note": "re-INVITE 200; 88ms held INVITE cseq 2 until ACK; 89ms released INVITE cseq 2; phone sent 126 recv 126, far end sent 126 recv 126"
+  },
+  {
+    "name": "UPDATE before ACK on an answered call is accepted",
+    "ok": true,
+    "ms": 265,
+    "note": "UPDATE 200"
+  },
+  {
+    "name": "no media 5 s after answer: error shown and report sent to the server",
+    "ok": true,
+    "ms": 5883,
+    "note": "error after 5.0 s, 1691 chars, ice new/new, dtls new, sent 0"
+  },
+  {
+    "name": "recent calls: newest first, at most 50, click to redial",
+    "ok": true,
+    "ms": 91,
+    "note": "9 rows, newest: 0501234567 Incoming 10:41 PM 00:06, redial filled 0501234567"
+  },
+  {
+    "name": "reconnects after the server restarts",
+    "ok": true,
+    "ms": 4326,
+    "note": "while down: "
+  },
+  {
+    "name": "call works after the reconnect",
+    "ok": true,
+    "ms": 3101,
+    "note": "phone sent 125 recv 125, far end sent 125 recv 125"
+  },
+  {
+    "name": "no page errors",
+    "ok": true,
+    "ms": 0,
+    "note": ""
+  },
+  {
+    "name": "reference page: re-INVITE before ACK (shows the JsSIP race)",
+    "ok": true,
+    "ms": 4550,
+    "note": "reference: re-INVITE got 403 Wrong Status; confirmed: false; 200 OK sent 4 times; far end received 200 packets"
+  }
+]
