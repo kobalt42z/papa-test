@@ -1,0 +1,10 @@
+# secrets
+.env
+agents.conf
+# build and test output
+node_modules/
+dist/
+tests/results/
+tests/test-results/
+tests/.state/
+*.log

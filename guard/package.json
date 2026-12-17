@@ -1,0 +1,11 @@
+{
+  "name": "webphone-login-guard",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "WebSocket proxy in front of Asterisk that bans IPs after repeated failed logins (fail2ban equivalent for proxied WebSocket SIP).",
+  "main": "guard.mjs",
+  "dependencies": {
+    "ws": "8.23.3"
+  }
+}

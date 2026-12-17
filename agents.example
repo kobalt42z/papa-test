@@ -1,0 +1,15 @@
+# Copy this file to agents.conf. One line per agent, 4 values separated by spaces:
+#
+#   web_username   web_password        provider_extension   provider_password
+#
+# web_username        what the agent types to log in to the web phone, and the name other
+#                     agents dial to reach them. 2-32 characters: lowercase letters, digits,
+#                     '.' or '_'.
+# web_password        what the agent types to log in. At least 10 characters, no spaces.
+# provider_extension  the agent's extension at the provider, exactly as the provider gives it,
+#                     for example 1234*101 (the * is part of it).
+# provider_password   the provider password of that extension.
+#
+# Lines starting with # are ignored. Asterisk will not start while a value below is a placeholder.
+dana     CHANGE_ME_web_password_1   1234*101   CHANGE_ME_provider_password_1
+yossi    CHANGE_ME_web_password_2   1234*102   CHANGE_ME_provider_password_2
