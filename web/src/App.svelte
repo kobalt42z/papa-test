@@ -68,6 +68,9 @@
   let mics = $state<MediaDeviceInfo[]>([]);
   let spks = $state<MediaDeviceInfo[]>([]);
   let mic = $state(store.get('mic', ''));
+  // added: microphone permission, so the Audio tab can ask for it and show real device names.
+  let micState = $state<PermissionState | 'unknown'>('unknown');
+  let micAsking = $state(false);
   let spk = $state(store.get('spk', ''));
 
   // ---------- element refs ----------
@@ -135,8 +138,13 @@
     const a = audioEl as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> };
     if (a.setSinkId) a.setSinkId(spk || '').catch(() => {});
   }
-  const micErr = (e: { name?: string } | null | undefined) =>
-    msg(e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? 'nomic' : 'micblocked', true);
+  // On a microphone problem, show why and open the Audio tab, where the agent can fix it.
+  function micErr(e: { name?: string } | null | undefined) {
+    const missing = !!e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError');
+    if (!missing) micState = 'denied';
+    msg(missing ? 'nomic' : 'micblocked', true);
+    tab('audio');
+  }
   const audioC = (): MediaTrackConstraints => ({
     echoCancellation: true,
     noiseSuppression: true,
@@ -147,12 +155,22 @@
     try {
       const m = await navigator.mediaDevices.getUserMedia({ audio: audioC() });
       m.getTracks().forEach((x) => x.stop());
+      micState = 'granted';
       await devices();
       return true;
     } catch (e) {
       micErr(e as { name?: string });
       return false;
     }
+  }
+  // added: "Allow microphone" button. Asks the browser (or explains the lock icon when blocked).
+  async function allowMic() {
+    micAsking = true;
+    if (await checkMic()) {
+      if (msgKey && (msgKey[0] === 'micblocked' || msgKey[0] === 'nomic')) msg('');
+      if (!mics.length) msg('nomic', true);
+    }
+    micAsking = false;
   }
   const opts = () => ({
     mediaConstraints: { audio: audioC(), video: false },
@@ -360,7 +378,7 @@
   }
 
   // ---------- calls ----------
-  function dial(raw: string) {
+  async function dial(raw: string) {
     const n = clean(raw),
       to = target(n);
     if (!to) {
@@ -368,6 +386,9 @@
       numEl?.focus();
       return;
     }
+    if (s || !registered || !ua) return;
+    // added: ask for the microphone first, instead of a call that fails with "User Denied Media Access".
+    if (micState !== 'granted' && !(await checkMic())) return;
     if (s || !registered || !ua) return;
     msg('');
     rec = { n, d: 'out', at: Date.now(), l: 0 };
@@ -664,6 +685,18 @@
   onMount(() => {
     if (navigator.mediaDevices) navigator.mediaDevices.ondevicechange = devices;
     void devices();
+    // added: follow the microphone permission, e.g. after the agent unblocks it from the lock icon.
+    navigator.permissions
+      ?.query({ name: 'microphone' as PermissionName })
+      .then((p) => {
+        micState = p.state;
+        p.onchange = () => {
+          micState = p.state;
+          void devices();
+          if (p.state === 'granted' && msgKey && msgKey[0] === 'micblocked') msg('');
+        };
+      })
+      .catch(() => {});
     // Test hook: lets the automated tests read call statistics. Holds no credentials.
     (window as unknown as { __phone: unknown }).__phone = {
       session: () => s,
@@ -733,6 +766,7 @@
     </div>
     <div id="p-audio" hidden={panelName !== 'audio'}>
       <h2>{t('audio')}</h2>
+      <button type="button" class="mint wide" id="allowmic" style="margin-top:16px;height:56px;font-size:17px" hidden={micState === 'granted'} disabled={micAsking} onclick={allowMic}>{t('allowmic')}</button>
       <label for="mic">{t('mic')}</label>
       <select id="mic" bind:value={mic} onchange={micChange}>
         <option value="">{t('default')}</option>

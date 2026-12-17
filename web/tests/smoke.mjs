@@ -425,6 +425,53 @@ if (refHtml) {
   await ref.close();
 }
 
+// Microphone permission: a browser that does not grant it by itself.
+{
+  const b2 = await chromium.launch({ args: ['--use-fake-device-for-media-stream'] });
+  const c2 = await b2.newContext({ viewport: { width: 390, height: 800 }, locale: 'en-US' });
+  const p2 = await c2.newPage();
+  await step('blocked microphone: login explains the lock icon and opens the Audio tab', async () => {
+    await p2.goto(pbx.url);
+    await login(p2);
+    await p2.waitForSelector('#dot.on', { timeout: 8000 });
+    const t = await text(p2, '#msg');
+    check(t.includes('lock icon'), 'message: ' + t);
+    check(await visible(p2, '#p-audio'), 'Audio tab not opened');
+    check(await visible(p2, '#allowmic'), 'Allow microphone button not shown');
+    return t;
+  });
+  await step('blocked microphone: dialing asks first and does not send an INVITE', async () => {
+    const before = pbx.log.filter((x) => x.dir === '<' && x.m.method === 'INVITE').length;
+    await p2.click('#tabs button:nth-child(1)');
+    await p2.fill('#num', '0501234567');
+    await p2.click('#call');
+    await p2.waitForSelector('#p-audio', { state: 'visible', timeout: 5000 });
+    await sleep(500);
+    check(pbx.log.filter((x) => x.dir === '<' && x.m.method === 'INVITE').length === before, 'an INVITE was sent');
+    check(await visible(p2, '#v-idle'), 'left the idle view');
+  });
+  await step('Allow microphone fills the device lists with names and hides itself', async () => {
+    await c2.grantPermissions(['microphone']);
+    await p2.click('#allowmic');
+    await p2.waitForSelector('#allowmic', { state: 'hidden', timeout: 5000 });
+    const opts = await p2.locator('#mic option').allInnerTexts();
+    check(opts.length > 1 && opts.slice(1).every((o) => o.length > 0), 'mic options: ' + opts.join(', '));
+    check(!(await visible(p2, '#msg')), 'error still shown: ' + (await text(p2, '#msg')));
+    return 'microphones: ' + opts.slice(1).join(', ');
+  });
+  await step('after allowing, the call goes out with audio both ways', async () => {
+    autoAnswer();
+    await p2.click('#tabs button:nth-child(1)');
+    await p2.fill('#num', '0501234567');
+    await p2.click('#call');
+    await p2.waitForFunction(() => /^\d\d:\d\d/.test(document.getElementById('state').textContent), null, { timeout: 8000 });
+    const note = await audioBothWays(p2);
+    await hangup(p2);
+    return note;
+  });
+  await b2.close();
+}
+
 await browser.close();
 await pbx.close();
 const pass = results.filter((r) => r.ok).length;
